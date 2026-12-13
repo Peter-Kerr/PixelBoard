@@ -79,6 +79,36 @@ py -3.12 tools/gen_schematic.py
 
 J1 = ESP32 left column (EN at pin 1, VIN at 15); J2 = right column (GPIO23 at 1, 3V3 at 15), per DOIT DevKit V1 pinout. **Check against your board's silkscreen.**
 
+## Case (FreeCAD 1.1, full frame)
+
+`freecad/case.py` builds everything from the parameters at the top of the file. `freecad/out/` holds STEP + STL per part, `pixelboard_case.FCStd` (assembly with matrix/board dummies) and `report.txt` (solid validity, overlap and bed-fit checks).
+
+```powershell
+& "C:\Program Files\FreeCAD 1.1\bin\freecadcmd.exe" hardware/freecad/case.py
+& "C:\Program Files\FreeCAD 1.1\bin\python.exe" hardware/freecad/render.py   # preview PNGs
+```
+
+![exploded](freecad/out/preview_exploded.png)
+
+| Part | Size (mm) | ~PETG | Print orientation |
+|---|---|---|---|
+| front_shell | 180×180×12.9 | 64 g | Front face down |
+| grid | 160.4×160.4×10 | 78 g | Flat; walls vertical |
+| diffuser | 160.4×160.4×0.8 | 26 g | Flat; **white** PETG |
+| back_shell | 180×180×30.4 | 149 g | Plate down, pod up |
+
+Overall depth 43 mm. The electronics pod sits flush with the bottom edge, so it doubles as a foot (stands upright on a desk).
+
+**Stack:** front shell → diffuser → grid (16×16 cells, 10 mm pitch) → flexible matrix → back shell plate. The matrix is clamped between grid and plate. Pigtail goes through a 30×14 slot into the pod.
+
+**Hardware:** 8× M3 heat-set inserts (4.0 mm hole, 6 mm deep) in the front shell, 8× M3×8 pan-head screws from the back. Protoboard mounts on 4 standoffs (M2.5 self-tapping, 83×63 hole spacing: **check your board**).
+
+**Panel cutouts in the pod:** DC jack Ø8.2 (right wall), KCD1 rocker 19.2×12.9 (left wall), USB slot 14×9 (bottom; set `usb_x` to match where the ESP32 USB lands), 6 vent slots (back).
+
+**PETG-HF on X1C:** 0.2 mm layers, 3 walls, 15% gyroid, textured PEI. Clearances use `clr=0.3` per side; adjust after a test fit.
+
+**Diffuser experiments (key params):** `grid_h` (LED-to-diffuser distance: more = softer), `diff_t` (0.6–1.2), `grid_wall`. Only the diffuser (and grid, for `grid_h`) need reprinting. If the grid doesn't sit flat on the matrix because of SMD caps between LEDs, set `grid_notch_h` (e.g. 1.0).
+
 ## Power notes
 
 - A full-white 16×16 panel can draw ~15 A; the 5.5×2.1 jack is rated ~5 A. Until the firmware gets a power cap (`FastLED.setMaxPowerInVoltsAndMilliamps(5, 4000)`), keep brightness low.
