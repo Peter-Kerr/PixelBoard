@@ -4,3 +4,4 @@ fp-info-cache
 erc.rpt
 __pycache__/
 *.FCBak
+*.lck

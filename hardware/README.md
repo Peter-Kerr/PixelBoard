@@ -81,10 +81,10 @@ J1 = ESP32 left column (EN at pin 1, VIN at 15); J2 = right column (GPIO23 at 1,
 
 ## Case (FreeCAD 1.1, full frame)
 
-`freecad/case.py` builds everything from the parameters at the top of the file. `freecad/out/` holds STEP + STL per part, `pixelboard_case.FCStd` (assembly with matrix/board dummies) and `report.txt` (solid validity, overlap and bed-fit checks).
+`freecad/case.py` builds everything from the parameters at the top of the file. Run it with `freecad.exe`, not `freecadcmd.exe`: only a GUI-mode save stores view data, so a headless `.FCStd` opens with every part hidden. `freecad/out/` holds STEP + STL per part, `pixelboard_case.FCStd` (assembly with matrix/board dummies) and `report.txt` (solid validity, overlap and bed-fit checks).
 
 ```powershell
-& "C:\Program Files\FreeCAD 1.1\bin\freecadcmd.exe" hardware/freecad/case.py
+& "C:\Program Files\FreeCAD 1.1\bin\freecad.exe" hardware/freecad/case.py     # GUI mode, window closes itself
 & "C:\Program Files\FreeCAD 1.1\bin\python.exe" hardware/freecad/render.py   # preview PNGs
 ```
 

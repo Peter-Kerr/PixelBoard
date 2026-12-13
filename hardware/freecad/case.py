@@ -1,7 +1,8 @@
 """PixelBoard full-frame clamshell case - parametric FreeCAD script (FreeCAD 1.1).
 
-Run headless:
-    "C:/Program Files/FreeCAD 1.1/bin/freecadcmd.exe" hardware/freecad/case.py
+Run (GUI mode so the FCStd opens with visible, coloured objects; window closes when done):
+    "C:/Program Files/FreeCAD 1.1/bin/freecad.exe" hardware/freecad/case.py
+freecadcmd.exe also works for STEP/STL, but its FCStd opens with every object hidden.
 Outputs (hardware/freecad/out/): <part>.step, <part>.stl, pixelboard_case.FCStd
 
 Coordinates (mm): X right, Y up (display plane), Z toward the viewer.
@@ -188,7 +189,26 @@ for name, shp in list(parts.items()) + list(dm.items()):
     o = doc.addObject("Part::Feature", name)
     o.Shape = shp
 doc.recompute()
-doc.saveAs(os.path.join(OUT, "pixelboard_case.FCStd"))
+fcstd = os.path.join(OUT, "pixelboard_case.FCStd")
+LAUNCHED = sys.argv[-1].endswith("case.py")  # run as `freecad.exe case.py` (not as a macro)
+if App.GuiUp:
+    # Only a GUI save writes view data; headless-saved FCStd files open with every object hidden.
+    import FreeCADGui as Gui
+    COLORS = dict(front_shell=(0.2, 0.2, 0.22), grid=(0.85, 0.85, 0.85), diffuser=(0.97, 0.97, 1.0),
+                  back_shell=(0.3, 0.42, 0.6), matrix=(0.1, 0.35, 0.1), protoboard=(0.75, 0.6, 0.3),
+                  esp32_envelope=(0.2, 0.2, 0.6))
+    for o in doc.Objects:
+        vo = o.ViewObject
+        vo.Visibility = True
+        vo.ShapeColor = COLORS[o.Name]
+        if o.Name in dm or o.Name == "diffuser":
+            vo.Transparency = 60
+    Gui.activeDocument().activeView().viewIsometric()
+    Gui.SendMsgToActiveView("ViewFit")
+else:
+    print("WARNING: headless run - pixelboard_case.FCStd objects will open hidden in the GUI. "
+          "Run with freecad.exe (not freecadcmd) for a GUI-ready file.")
+doc.saveAs(fcstd)
 
 report = []
 for name, shp in parts.items():
@@ -219,3 +239,5 @@ report.append(f"stack: grid z {z_grid0}..{z_diff0}, diffuser ..{z_lip0}, front f
 txt = "\n".join(report)
 print(txt)
 open(os.path.join(OUT, "report.txt"), "w").write(txt + "\n")
+if App.GuiUp and LAUNCHED:
+    os._exit(0)
