@@ -1,0 +1,16 @@
+{
+  "meta": {
+    "filename": "pixelboard.kicad_pro",
+    "version": 3
+  },
+  "schematic": {
+    "legacy_lib_dir": "",
+    "legacy_lib_list": []
+  },
+  "sheets": [
+    [
+      "6fcbf1bd-ff68-5476-9ad0-a7070cda3b14",
+      "Root"
+    ]
+  ]
+}
