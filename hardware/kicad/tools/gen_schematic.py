@@ -169,18 +169,34 @@ label("VIN_RAW", 327.66, 63.5, 0)
 
 # ---------------------------------------------------------------- Level shifter
 text("3.3V -> 5V data buffer, series resistor, matrix outputs", 139.7, 109.22, 2.0)
-U1A = Part("74xx:74AHCT125", "U1", "74AHCT125", 152.4, 129.54, unit=1,
-           footprint="Package_DIP:DIP-14_W7.62mm_Socket")
-U1A.connect(2, "LED_DATA_3V3")
-U1A.connect(1, "GND")       # /OE active low -> always enabled
-U1A.connect(3, "LED_DATA_5V")
+U1 = Part("74xx:74LS245", "U1", "74HCT245", 152.4, 137.16,
+          footprint="Package_DIP:DIP-20_W7.62mm_Socket")
+# DIR is hard-wired A->B, so retype the bidirectional (tri-state) pins: A=input, B=output.
+for pn in (p for sub in find(lib_syms["74xx:74LS245"], "symbol") for p in find(sub, "pin")):
+    nm = find1(pn, "name")
+    if nm and str(nm[1])[:1] in "AB" and str(nm[1])[1:].isdigit():
+        pn[1] = "input" if str(nm[1])[0] == "A" else "output"
+U1.connect(2, "LED_DATA_3V3")   # A0
+U1.connect(18, "LED_DATA_5V")   # B0
+U1.connect(1, "+5V")            # DIR high -> A to B
+U1.connect(19, "GND")           # /CE active low -> always enabled
+# unused A inputs (pins 3-9) tied low via one vertical bus + single GND symbol
+_ends = []
+for p in range(3, 10):
+    x, y, _ = U1.end(p)
+    wire(x, y, r(x - 2 * STUB), y)
+    _ends.append((r(x - 2 * STUB), y))
+for (x1, y1), (x2, y2) in zip(_ends, _ends[1:]):
+    wire(x1, y1, x2, y2)
+power("GND", _ends[-1][0], _ends[-1][1], rot=270)  # points left, clear of pin 1/19
+for p in range(11, 18):         # unused B outputs
+    U1.nc(p)
+U1.connect(20, "+5V")
+U1.connect(10, "GND")
 R1 = Part("Device:R", "R1", "330", 185.42, 129.54,
           footprint="Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal")
 R1.connect(1, "LED_DATA_5V")
 R1.connect(2, "MATRIX_DIN")
-U1E = Part("74xx:74AHCT125", "U1", "74AHCT125", 218.44, 129.54, unit=5)
-U1E.connect(14, "+5V")
-U1E.connect(7, "GND")
 C2 = Part("Device:C", "C2", "100nF", 236.22, 129.54,
           footprint="Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P5.00mm")
 C2.connect(1, "+5V")
@@ -195,14 +211,6 @@ J5 = Part("Connector:Screw_Terminal_01x02", "J5", "Matrix power (screw)", 284.48
 J5.connect(1, "+5V")
 J5.connect(2, "GND")
 
-# ---------------------------------------------------------------- Unused gates
-text("Unused buffer gates: inputs and /OE tied low", 139.7, 175.26, 2.0)
-for unit, x, (oe, a, y) in ((2, 152.4, (4, 5, 6)), (3, 185.42, (10, 9, 8)), (4, 218.44, (13, 12, 11))):
-    g = Part("74xx:74AHCT125", "U1", "74AHCT125", x, 193.04, unit=unit)
-    g.connect(a, "GND")
-    g.connect(oe, "GND")
-    g.nc(y)
-
 # ---------------------------------------------------------------- Notes
 notes = [
     "NOTES",
@@ -210,8 +218,8 @@ notes = [
     "   (FastLED.setMaxPowerInVoltsAndMilliamps) or keep brightness low. Use 18AWG+ for 5V/GND to matrix.",
     "2. J5 carries matrix power; J4 is data (+5V/GND on J4 is reference only, not the main feed).",
     "3. D1 stops USB 5V back-feeding the matrix rail when flashing with the switch off.",
-    "4. 74AHCT125 runs at 5V; TTL input threshold accepts the ESP32 3.3V signal.",
-    "5. C1 close to J5; C2 across U1 pins 7/14.",
+    "4. U1 must be 74HCT245 (not HC): TTL input threshold accepts the ESP32 3.3V signal at 5V VCC.",
+    "5. C1 close to J5; C2 across U1 pins 10/20.",
 ]
 for i, s in enumerate(notes):
     text(s, 297.18, 177.8 + i * 3.81, 1.5 if i == 0 else 1.27)

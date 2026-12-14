@@ -21,10 +21,10 @@ py -3.12 tools/gen_schematic.py
 ## Circuit summary
 
 - 5V panel barrel jack (J3) -> panel rocker switch (SW1) -> **+5V rail**.
-- +5V rail -> 1000µF bulk cap (C1), matrix power screw terminal (J5), 74AHCT125 VCC (U1).
+- +5V rail -> 1000µF bulk cap (C1), matrix power screw terminal (J5), 74HCT245 VCC (U1).
 - +5V -> 1N5817 (D1) -> ESP32 **VIN**. D1 stops USB 5V back-feeding the matrix when flashing with power off.
-- ESP32 **GPIO26** -> U1 gate A (5V buffer) -> 330Ω (R1) -> matrix **DIN** (J4).
-- Unused U1 gates: inputs and /OE tied to GND.
+- ESP32 **GPIO26** -> U1 A0→B0 (5V buffer) -> 330Ω (R1) -> matrix **DIN** (J4).
+- U1 DIR (pin 1) to +5V (A→B), /OE (pin 19) to GND. Unused inputs A1–A7 (pins 3–9) to GND; outputs B1–B7 (pins 11–17) unconnected.
 
 ## Parts list
 
@@ -32,9 +32,9 @@ py -3.12 tools/gen_schematic.py
 |---|---|---|
 | — | 70×90 mm double-sided perfboard, 2.54 mm pitch | 24×30 holes |
 | J1, J2 | 1×15 female header, 2.54 mm | ESP32 sockets; keeps board removable |
-| U1 | 74AHCT125 DIP-14 + 14-pin DIP socket | **AHCT** (not HC): TTL input threshold |
+| U1 | 74HCT245 DIP-20 + 20-pin DIP socket | **HCT** (not HC): TTL input threshold accepts 3.3V. (74AHCT125 also works; needs rewiring) |
 | C1 | 1000 µF 10 V+ electrolytic, radial 10 mm | Watch polarity |
-| C2 | 100 nF ceramic | Across U1 pins 7/14 |
+| C2 | 100 nF ceramic | Across U1 pins 10/20 |
 | D1 | 1N5817 Schottky | Band (cathode) toward ESP32 VIN |
 | R1 | 330 Ω ¼ W | Close to J4 |
 | J3 | 5.5×2.1 mm panel-mount DC jack | Mounts in case wall; ≤5 A |
@@ -51,7 +51,7 @@ py -3.12 tools/gen_schematic.py
  |                                    R1 330     |
  |  +5V bus ===================================  |
  |  GND bus ===================================  |
- |        [U1 74AHCT125 socket]  C2              |
+ |        [U1 74HCT245 socket]   C2              |
  |                                               |
  |   J1 ::::::::::::::: (15)                     |
  |            ESP32 DevKit V1                    |
@@ -70,11 +70,11 @@ py -3.12 tools/gen_schematic.py
 | Net | Connect |
 |---|---|
 | VIN_RAW | J3 + (centre pin) — SW1 terminal A |
-| +5V | SW1 terminal B — C1 + — J5-1 — U1-14 — C2 — D1 anode — J4-1 |
+| +5V | SW1 terminal B — C1 + — J5-1 — U1-20 — U1-1 (DIR) — C2 — D1 anode — J4-1 |
 | ESP_VIN | D1 cathode (band) — J1-15 (VIN) |
-| GND | J3 sleeve — C1 − — J5-2 — U1-7 — C2 — J1-14 — J2-14 — J4-3 — U1-1,4,5,9,10,12,13 |
-| LED_DATA_3V3 | J1-9 (GPIO26) — U1-2 (1A) |
-| LED_DATA_5V | U1-3 (1Y) — R1 |
+| GND | J3 sleeve — C1 − — J5-2 — U1-10 — U1-19 (/OE) — C2 — J1-14 — J2-14 — J4-3 — U1-3..9 |
+| LED_DATA_3V3 | J1-9 (GPIO26) — U1-2 (A0) |
+| LED_DATA_5V | U1-18 (B0) — R1 |
 | MATRIX_DIN | R1 — J4-2 |
 
 J1 = ESP32 left column (EN at pin 1, VIN at 15); J2 = right column (GPIO23 at 1, 3V3 at 15), per DOIT DevKit V1 pinout. **Check against your board's silkscreen.**
