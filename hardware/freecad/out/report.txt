@@ -1,7 +1,8 @@
 front_shell  valid=True solids=1 vol=50.0cm3 (~64 g PETG) bbox=180.0x180.0x12.9
 grid         valid=True solids=1 vol=61.3cm3 (~78 g PETG) bbox=160.4x160.4x10.0
 diffuser     valid=True solids=1 vol=20.6cm3 (~26 g PETG) bbox=160.4x160.4x0.8
-back_shell   valid=True solids=1 vol=117.2cm3 (~149 g PETG) bbox=180.0x180.0x30.4
+back_shell   valid=True solids=1 vol=104.6cm3 (~133 g PETG) bbox=180.0x180.0x28.0
+pod_lid      valid=True solids=1 vol=23.6cm3 (~30 g PETG) bbox=110.0x94.0x2.4
 overlap front_shell  x grid               0.000 mm3 OK
 overlap front_shell  x diffuser           0.000 mm3 OK
 overlap grid         x diffuser           0.000 mm3 OK
@@ -11,8 +12,12 @@ overlap back_shell   x matrix             0.000 mm3 OK
 overlap front_shell  x matrix             0.000 mm3 OK
 overlap back_shell   x protoboard         0.000 mm3 OK
 overlap back_shell   x esp32_envelope     0.000 mm3 OK
+overlap pod_lid      x back_shell         0.000 mm3 OK
+overlap pod_lid      x protoboard         0.000 mm3 OK
+overlap pod_lid      x esp32_envelope     0.000 mm3 OK
 bed fit front_shell  OK
 bed fit grid         OK
 bed fit diffuser     OK
 bed fit back_shell   OK
+bed fit pod_lid      OK
 stack: grid z 0.5..10.5, diffuser ..11.3, front face 12.9, pod back -30.4; overall depth 43.3 mm

@@ -42,7 +42,8 @@ P = dict(
     insert_d=4.0, insert_depth=6.0, boss_d=8.0, screw_clear=3.4,
     # back shell
     plate_t=2.4,
-    pod_w=100.0, pod_h=84.0, pod_d=28.0, pod_wall=2.4,  # pod flush with bottom edge
+    pod_w=110.0, pod_h=94.0, pod_d=28.0, pod_wall=2.4,  # pod flush with bottom edge; open back
+    lid_t=2.4, lid_post_d=8.0,          # screw-on pod lid; M3 inserts in 4 corner posts
     wire_slot=(30.0, 14.0), wire_slot_y=-45.0,          # matrix pigtail pass-through
     # protoboard 70x90 (landscape), mount holes (verify on your board)
     pb_w=90.0, pb_h=70.0, pb_t=1.6, pb_hole_dx=83.0, pb_hole_dy=63.0,
@@ -133,22 +134,28 @@ def diffuser():
 # ------------------------------------------------------------------ back shell
 pod_y1 = -half_o + p.pod_h            # pod top edge (y)
 pod_cy = -half_o + p.pod_h / 2
-z_pod_back = -p.plate_t - p.pod_d     # outer back face of pod
+z_pod_back = -p.plate_t - p.pod_d     # outer back face of pod (lid)
+_lx = p.pod_w / 2 - p.pod_wall - p.lid_post_d / 2 + 1   # posts merge into corner walls
+_ly = p.pod_h / 2 - p.pod_wall - p.lid_post_d / 2 + 1
+lid_xy = [(sx * _lx, pod_cy + sy * _ly) for sx in (-1, 1) for sy in (-1, 1)]
 
 
 def back_shell():
     plate = cbox(0, 0, p.outer, p.outer, -p.plate_t, 0)
-    pod_o = cbox(0, pod_cy, p.pod_w, p.pod_h, z_pod_back, -p.plate_t + 0.01)
+    z_rim = z_pod_back + p.lid_t          # pod rim; lid sits on it
+    pod_o = cbox(0, pod_cy, p.pod_w, p.pod_h, z_rim, -p.plate_t + 0.01)
     pod_i = cbox(0, pod_cy, p.pod_w - 2 * p.pod_wall, p.pod_h - 2 * p.pod_wall,
-                 z_pod_back + p.pod_wall, -p.plate_t)  # keep plate: it backs the matrix
+                 z_rim - 1, -p.plate_t)  # open back for board access; keep plate: it backs the matrix
     body = plate.fuse(pod_o).removeSplitter()
     # standoffs from plate backwards, inside pod
     pb_cy = pod_cy
     so_xy = [(sx * p.pb_hole_dx / 2, pb_cy + sy * p.pb_hole_dy / 2) for sx in (-1, 1) for sy in (-1, 1)]
     stand = fuse_all([cyl(x, y, p.standoff_d, -p.plate_t - p.standoff_h, -p.plate_t + 0.5) for x, y in so_xy])
-    body = body.cut(pod_i).fuse(stand).removeSplitter()
+    posts = fuse_all([cyl(x, y, p.lid_post_d, z_rim, -p.plate_t + 0.5) for x, y in lid_xy])
+    body = body.cut(pod_i).fuse(stand).fuse(posts).removeSplitter()
     tools = [cyl(x, y, p.screw_clear, -p.plate_t - 1, 1) for x, y in boss_xy]
     tools += [cyl(x, y, p.standoff_hole, -p.plate_t - p.standoff_h - 1, -p.plate_t - 0.6) for x, y in so_xy]
+    tools += [cyl(x, y, p.insert_d, z_rim - 1, z_rim + p.insert_depth) for x, y in lid_xy]
     # matrix pigtail pass-through (plate, inside pod)
     tools.append(cbox(0, p.wire_slot_y, p.wire_slot[0], p.wire_slot[1], -p.plate_t - 1, 1))
     zc = (z_pod_back + -p.plate_t) / 2   # mid-depth of pod
@@ -162,11 +169,17 @@ def back_shell():
     # USB slot: bottom wall
     tools.append(box(p.usb_x - p.usb_slot[0] / 2, -half_o - 1, zc - p.usb_slot[1] / 2,
                      p.usb_x + p.usb_slot[0] / 2, -half_o + p.pod_wall + 1, zc + p.usb_slot[1] / 2))
-    # vents: pod back face
+    return cut_all(body, tools)
+
+
+# ------------------------------------------------------------------ pod lid (vented, screws to posts)
+def pod_lid():
+    lid = cbox(0, pod_cy, p.pod_w, p.pod_h, z_pod_back, z_pod_back + p.lid_t)
+    tools = [cyl(x, y, p.screw_clear, z_pod_back - 1, z_pod_back + p.lid_t + 1) for x, y in lid_xy]
     for i in range(p.vent_n):
         vy = pod_cy - (p.vent_n - 1) * 6 / 2 + i * 6
-        tools.append(cbox(0, vy, p.vent[0], p.vent[1], z_pod_back - 1, z_pod_back + p.pod_wall + 1))
-    return cut_all(body, tools)
+        tools.append(cbox(0, vy, p.vent[0], p.vent[1], z_pod_back - 1, z_pod_back + p.lid_t + 1))
+    return cut_all(lid, tools)
 
 
 # ------------------------------------------------------------------ reference dummies (not printed)
@@ -181,7 +194,7 @@ def dummies():
 
 
 # ------------------------------------------------------------------ build + export
-parts = dict(front_shell=front_shell(), grid=grid(), diffuser=diffuser(), back_shell=back_shell())
+parts = dict(front_shell=front_shell(), grid=grid(), diffuser=diffuser(), back_shell=back_shell(), pod_lid=pod_lid())
 dm = dummies()
 
 doc = App.newDocument("pixelboard_case")
@@ -195,7 +208,7 @@ if App.GuiUp:
     # Only a GUI save writes view data; headless-saved FCStd files open with every object hidden.
     import FreeCADGui as Gui
     COLORS = dict(front_shell=(0.2, 0.2, 0.22), grid=(0.85, 0.85, 0.85), diffuser=(0.97, 0.97, 1.0),
-                  back_shell=(0.3, 0.42, 0.6), matrix=(0.1, 0.35, 0.1), protoboard=(0.75, 0.6, 0.3),
+                  back_shell=(0.3, 0.42, 0.6), pod_lid=(0.3, 0.5, 0.7), matrix=(0.1, 0.35, 0.1), protoboard=(0.75, 0.6, 0.3),
                   esp32_envelope=(0.2, 0.2, 0.6))
     for o in doc.Objects:
         vo = o.ViewObject
@@ -225,7 +238,8 @@ for name, shp in parts.items():
 allp = dict(parts, **dm)
 pairs = [("front_shell", "grid"), ("front_shell", "diffuser"), ("grid", "diffuser"),
          ("front_shell", "back_shell"), ("grid", "matrix"), ("back_shell", "matrix"),
-         ("front_shell", "matrix"), ("back_shell", "protoboard"), ("back_shell", "esp32_envelope")]
+         ("front_shell", "matrix"), ("back_shell", "protoboard"), ("back_shell", "esp32_envelope"),
+         ("pod_lid", "back_shell"), ("pod_lid", "protoboard"), ("pod_lid", "esp32_envelope")]
 for a, b in pairs:
     ov = allp[a].common(allp[b]).Volume
     report.append(f"overlap {a:<12} x {b:<15} {ov:8.3f} mm3 {'OK' if ov < 0.01 else 'CLASH'}")
