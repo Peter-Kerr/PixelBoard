@@ -37,7 +37,9 @@ P = dict(
     grid_wall=1.2,
     grid_notch_h=0.0,   # >0 cuts notches under walls to clear SMD caps
     # diffuser
-    diff_t=0.8,         # 2 layers @0.4 / 4 @0.2; experiment
+    diff_t=0.8,         # total diffuser stack height (fixed: front shell depends on it)
+    diff_win_t=0.4,     # light-path thickness over each cell; ribs behind grid walls make up diff_t
+    diff_variants=(0.4, 0.6),  # extra diffuser_<t>.stl exports for A/B testing
     # fasteners: M3 heat-set inserts in front shell, M3x8 screws from back
     insert_d=4.0, insert_depth=6.0, boss_d=8.0, screw_clear=3.4,
     # back shell
@@ -108,16 +110,20 @@ def front_shell():
 
 
 # ------------------------------------------------------------------ grid
-def grid():
+def walls(z0, z1):
     s = part_sq
-    outer = cbox(0, 0, s, s, z_grid0, z_diff0)
-    inner = cbox(0, 0, s - 2 * p.grid_wall, s - 2 * p.grid_wall, z_grid0, z_diff0)
+    outer = cbox(0, 0, s, s, z0, z1)
+    inner = cbox(0, 0, s - 2 * p.grid_wall, s - 2 * p.grid_wall, z0, z1)
     shapes = [outer.cut(inner)]
     for k in range(1, p.n):
         c = -p.mat / 2 + k * p.pitch
-        shapes.append(cbox(c, 0, p.grid_wall, s - p.grid_wall, z_grid0, z_diff0))
-        shapes.append(cbox(0, c, s - p.grid_wall, p.grid_wall, z_grid0, z_diff0))
-    g = fuse_all(shapes)
+        shapes.append(cbox(c, 0, p.grid_wall, s - p.grid_wall, z0, z1))
+        shapes.append(cbox(0, c, s - p.grid_wall, p.grid_wall, z0, z1))
+    return fuse_all(shapes)
+
+
+def grid():
+    g = walls(z_grid0, z_diff0)
     if p.grid_notch_h > 0:  # notches at wall crossings to clear components
         notches = [cbox(-p.mat / 2 + i * p.pitch, -p.mat / 2 + j * p.pitch, 3, 3,
                         z_grid0, z_grid0 + p.grid_notch_h)
@@ -127,8 +133,13 @@ def grid():
 
 
 # ------------------------------------------------------------------ diffuser
-def diffuser():
-    return cbox(0, 0, part_sq, part_sq, z_diff0, z_lip0)
+def diffuser(win_t=None):
+    """Front sheet win_t thick + ribs over grid walls up to full diff_t (keeps stack height)."""
+    t = min(win_t or p.diff_win_t, p.diff_t)
+    sheet = cbox(0, 0, part_sq, part_sq, z_lip0 - t, z_lip0)
+    if p.diff_t - t < 0.01:
+        return sheet
+    return sheet.fuse(walls(z_diff0, z_lip0 - t + 0.01)).removeSplitter()
 
 
 # ------------------------------------------------------------------ back shell
@@ -233,6 +244,12 @@ for name, shp in parts.items():
     report.append(f"{name:<12} valid={shp.isValid()} solids={len(shp.Solids)} "
                   f"vol={shp.Volume/1000:.1f}cm3 (~{shp.Volume/1000*1.27:.0f} g PETG) "
                   f"bbox={bb.XLength:.1f}x{bb.YLength:.1f}x{bb.ZLength:.1f}")
+for t in p.diff_variants:   # A/B diffuser variants (STL only)
+    v = diffuser(t)
+    m = Mesh.Mesh(); m.addFacets(v.tessellate(0.05))
+    m.write(os.path.join(OUT, f"diffuser_{t:.1f}.stl"))
+    report.append(f"diffuser_{t:.1f} valid={v.isValid()} solids={len(v.Solids)} "
+                  f"vol={v.Volume/1000:.1f}cm3 window {t} mm, ribs to {p.diff_t} mm")
 
 # interference checks (volume of overlap, should be ~0)
 allp = dict(parts, **dm)

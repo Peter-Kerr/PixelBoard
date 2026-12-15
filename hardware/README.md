@@ -94,7 +94,7 @@ J1 = ESP32 left column (EN at pin 1, VIN at 15); J2 = right column (GPIO23 at 1,
 |---|---|---|---|
 | front_shell | 180×180×12.9 | 64 g | Front face down |
 | grid | 160.4×160.4×10 | 78 g | Flat; walls vertical |
-| diffuser | 160.4×160.4×0.8 | 26 g | Flat; **white** PETG |
+| diffuser | 160.4×160.4×0.8 | 16 g | Window face down, ribs up; **white** PETG |
 | back_shell | 180×180×28 | 133 g | Plate down, open pod up (no supports) |
 | pod_lid | 110×94×2.4 | 30 g | Flat |
 
@@ -108,7 +108,9 @@ Overall depth 43 mm. The electronics pod sits flush with the bottom edge, so it 
 
 **PETG-HF on X1C:** 0.2 mm layers, 3 walls, 15% gyroid, textured PEI. Clearances use `clr=0.3` per side; adjust after a test fit.
 
-**Diffuser experiments (key params):** `grid_h` (LED-to-diffuser distance: more = softer), `diff_t` (0.6–1.2), `grid_wall`. Only the diffuser (and grid, for `grid_h`) need reprinting. If the grid doesn't sit flat on the matrix because of SMD caps between LEDs, set `grid_notch_h` (e.g. 1.0).
+**Diffuser:** a thin front window (`diff_win_t`, default 0.4) with ribs behind it, lined up with the grid walls, bringing it to the full `diff_t` 0.8 stack height. A thinner window gives brighter LEDs with no front shell reprint. A/B variants: `out/diffuser_0.4.stl`, `out/diffuser_0.6.stl` (`diff_variants`).
+
+**Diffuser experiments (key params):** `diff_win_t` (thinner = brighter, more hotspot), `grid_h` (LED-to-diffuser distance: more = softer), `grid_wall`. Changing `diff_t` changes the front shell pocket depth. Only the diffuser (and grid, for `grid_h`) need reprinting. If the grid doesn't sit flat on the matrix because of SMD caps between LEDs, set `grid_notch_h` (e.g. 1.0).
 
 ## Power notes
 

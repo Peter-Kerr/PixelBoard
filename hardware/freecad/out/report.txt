@@ -1,8 +1,10 @@
 front_shell  valid=True solids=1 vol=50.0cm3 (~64 g PETG) bbox=180.0x180.0x12.9
 grid         valid=True solids=1 vol=61.3cm3 (~78 g PETG) bbox=160.4x160.4x10.0
-diffuser     valid=True solids=1 vol=20.6cm3 (~26 g PETG) bbox=160.4x160.4x0.8
+diffuser     valid=True solids=1 vol=12.7cm3 (~16 g PETG) bbox=160.4x160.4x0.8
 back_shell   valid=True solids=1 vol=104.6cm3 (~133 g PETG) bbox=180.0x180.0x28.0
 pod_lid      valid=True solids=1 vol=23.6cm3 (~30 g PETG) bbox=110.0x94.0x2.4
+diffuser_0.4 valid=True solids=1 vol=12.7cm3 window 0.4 mm, ribs to 0.8 mm
+diffuser_0.6 valid=True solids=1 vol=16.7cm3 window 0.6 mm, ribs to 0.8 mm
 overlap front_shell  x grid               0.000 mm3 OK
 overlap front_shell  x diffuser           0.000 mm3 OK
 overlap grid         x diffuser           0.000 mm3 OK
