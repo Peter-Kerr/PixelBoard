@@ -21,7 +21,7 @@ def load_stl(path):
 
 
 COLORS = dict(front_shell=(0.25, 0.25, 0.28), grid=(0.85, 0.85, 0.85),
-              diffuser=(0.97, 0.97, 1.0), back_shell=(0.35, 0.45, 0.6),
+              back_shell=(0.35, 0.45, 0.6),
               pod_lid=(0.45, 0.6, 0.75))
 
 
@@ -59,8 +59,7 @@ def render(fname, offsets, elev, azim, title, alpha=None):
 
 
 render("preview_exploded.png",
-       dict(pod_lid=-70, back_shell=-40, grid=25, diffuser=50, front_shell=75), 18, -60,
-       "PixelBoard case - exploded (back shell, grid, diffuser, front shell)",
-       alpha=dict(diffuser=0.6))
+       dict(pod_lid=-70, back_shell=-40, grid=25, front_shell=60), 18, -60,
+       "PixelBoard case - exploded (back shell, grid, front shell)")
 render("preview_back.png", dict(pod_lid=-25, back_shell=0, front_shell=0), 15, -40,
        "Rear - pod open for board access, lid pulled back")

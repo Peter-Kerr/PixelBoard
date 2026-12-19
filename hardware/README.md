@@ -93,14 +93,13 @@ J1 = ESP32 left column (EN at pin 1, VIN at 15); J2 = right column (GPIO23 at 1,
 | Part | Size (mm) | ~PETG | Print orientation |
 |---|---|---|---|
 | front_shell | 180×180×12.9 | 64 g | Front face down |
-| grid | 160.4×160.4×10 | 78 g | Flat; walls vertical |
-| diffuser | 160.4×160.4×0.8 | 16 g | Window face down, ribs up; **white** PETG |
+| grid | 160.4×160.4×12.4 | 95 g | Wide (stepped) side down; no supports |
 | back_shell | 180×180×28 | 133 g | Plate down, open pod up (no supports) |
 | pod_lid | 110×94×2.4 | 30 g | Flat |
 
 Overall depth 43 mm. The electronics pod sits flush with the bottom edge, so it doubles as a foot (stands upright on a desk). The pod is open at the back: fit the protoboard (and the bottom-centre M3 case screw) through it, then screw on the vented lid.
 
-**Stack:** front shell → diffuser → grid (16×16 cells, 10 mm pitch) → flexible matrix → back shell plate. The matrix is clamped between grid and plate. Pigtail goes through a 30×14 slot into the pod.
+**Stack:** diffuser film (bought, laid on the front) → front shell → grid (16×16 cells, 10 mm pitch) → flexible matrix → back shell plate. The matrix is clamped between grid and plate. Pigtail goes through a 30×14 slot into the pod.
 
 **Hardware:** 8× M3 heat-set inserts (4.0 mm hole, 6 mm deep) in the front shell, 8× M3×8 pan-head screws from the back. Pod lid: 4× M3 heat-set inserts in the pod corner posts + 4× M3×6 screws. Protoboard mounts on 4 standoffs (M2.5 self-tapping, 83×63 hole spacing: **check your board**).
 
@@ -108,9 +107,9 @@ Overall depth 43 mm. The electronics pod sits flush with the bottom edge, so it 
 
 **PETG-HF on X1C:** 0.2 mm layers, 3 walls, 15% gyroid, textured PEI. Clearances use `clr=0.3` per side; adjust after a test fit.
 
-**Diffuser:** a thin front window (`diff_win_t`, default 0.4) with ribs behind it, lined up with the grid walls, bringing it to the full `diff_t` 0.8 stack height. A thinner window gives brighter LEDs with no front shell reprint. A/B variants: `out/diffuser_0.4.stl`, `out/diffuser_0.6.stl` (`diff_variants`).
+**Diffuser:** photographic diffusion film, not printed (backlit print lines were too visible). The grid is full width up to the lip, then its cell walls continue through the window, flush with the front face, so film laid on top sits on the walls and light can't bleed between cells. Film mounting is still to be designed.
 
-**Diffuser experiments (key params):** `diff_win_t` (thinner = brighter, more hotspot), `grid_h` (LED-to-diffuser distance: more = softer), `grid_wall`. Changing `diff_t` changes the front shell pocket depth. Only the diffuser (and grid, for `grid_h`) need reprinting. If the grid doesn't sit flat on the matrix because of SMD caps between LEDs, set `grid_notch_h` (e.g. 1.0).
+**Grid params:** `grid_h` sets the front shell pocket depth: don't change it without reprinting the shell. `grid_top_clr` = gap to the window opening. If the grid doesn't sit flat on the matrix because of SMD caps between LEDs, set `grid_notch_h` (e.g. 1.0).
 
 ## Power notes
 

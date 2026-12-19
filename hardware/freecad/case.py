@@ -9,7 +9,8 @@ Coordinates (mm): X right, Y up (display plane), Z toward the viewer.
 z = 0 is the back face of the matrix PCB / seam between front and back shells.
 
 Stack, front to back:
-  front shell (bezel + insert bosses)  |  diffuser (swappable)  |  grid (16x16 cells)
+  diffuser film (bought, not modelled)  |  front shell (bezel + insert bosses)
+  |  grid (16x16 cells, stepped: passes through the window, flush with the front face)
   | flexible 160x160 matrix |  back shell (plate + electronics pod = foot)
 """
 import os
@@ -33,13 +34,10 @@ P = dict(
     outer=180.0,        # outer square size
     wall_out=2.4, wall_in=2.0, lip=1.6, window_inset=1.0,
     # grid
-    grid_h=10.0,        # LED-to-diffuser distance; tune for blur
+    grid_h=10.8,        # matrix-to-lip height; sets front shell pocket depth (shell already printed)
     grid_wall=1.2,
+    grid_top_clr=0.3,   # per-side gap between grid top section and window opening
     grid_notch_h=0.0,   # >0 cuts notches under walls to clear SMD caps
-    # diffuser
-    diff_t=0.8,         # total diffuser stack height (fixed: front shell depends on it)
-    diff_win_t=0.4,     # light-path thickness over each cell; ribs behind grid walls make up diff_t
-    diff_variants=(0.4, 0.6),  # extra diffuser_<t>.stl exports for A/B testing
     # fasteners: M3 heat-set inserts in front shell, M3x8 screws from back
     insert_d=4.0, insert_depth=6.0, boss_d=8.0, screw_clear=3.4,
     # back shell
@@ -59,11 +57,10 @@ P = dict(
 p = type("P", (), P)
 
 half_o = p.outer / 2
-pocket = p.mat + 2 * p.clr                   # grid/diffuser/matrix pocket
-part_sq = p.mat + 2 * (p.clr - 0.1)          # grid & diffuser outline (0.1 net gap)
+pocket = p.mat + 2 * p.clr                   # grid/matrix pocket
+part_sq = p.mat + 2 * (p.clr - 0.1)          # grid outline (0.1 net gap)
 z_grid0 = p.mat_pcb
-z_diff0 = z_grid0 + p.grid_h
-z_lip0 = z_diff0 + p.diff_t
+z_lip0 = z_grid0 + p.grid_h
 z_front = z_lip0 + p.lip
 boss_r = (pocket / 2 + half_o) / 2           # boss ring centre radius
 boss_xy = [(sx * boss_r, sy * boss_r) for sx in (-1, 1) for sy in (-1, 1)] + \
@@ -123,23 +120,16 @@ def walls(z0, z1):
 
 
 def grid():
-    g = walls(z_grid0, z_diff0)
+    """Full-width base clamped behind the lip + cell walls through the window, flush with the front face."""
+    top_sq = p.mat - 2 * p.window_inset - 2 * p.grid_top_clr
+    top = walls(z_lip0 - 0.5, z_front).common(cbox(0, 0, top_sq, top_sq, z_lip0 - 0.5, z_front))
+    g = walls(z_grid0, z_lip0).fuse(top).removeSplitter()
     if p.grid_notch_h > 0:  # notches at wall crossings to clear components
         notches = [cbox(-p.mat / 2 + i * p.pitch, -p.mat / 2 + j * p.pitch, 3, 3,
                         z_grid0, z_grid0 + p.grid_notch_h)
                    for i in range(1, p.n) for j in range(1, p.n)]
         g = cut_all(g, notches)
     return g
-
-
-# ------------------------------------------------------------------ diffuser
-def diffuser(win_t=None):
-    """Front sheet win_t thick + ribs over grid walls up to full diff_t (keeps stack height)."""
-    t = min(win_t or p.diff_win_t, p.diff_t)
-    sheet = cbox(0, 0, part_sq, part_sq, z_lip0 - t, z_lip0)
-    if p.diff_t - t < 0.01:
-        return sheet
-    return sheet.fuse(walls(z_diff0, z_lip0 - t + 0.01)).removeSplitter()
 
 
 # ------------------------------------------------------------------ back shell
@@ -205,7 +195,7 @@ def dummies():
 
 
 # ------------------------------------------------------------------ build + export
-parts = dict(front_shell=front_shell(), grid=grid(), diffuser=diffuser(), back_shell=back_shell(), pod_lid=pod_lid())
+parts = dict(front_shell=front_shell(), grid=grid(), back_shell=back_shell(), pod_lid=pod_lid())
 dm = dummies()
 
 doc = App.newDocument("pixelboard_case")
@@ -218,14 +208,14 @@ LAUNCHED = sys.argv[-1].endswith("case.py")  # run as `freecad.exe case.py` (not
 if App.GuiUp:
     # Only a GUI save writes view data; headless-saved FCStd files open with every object hidden.
     import FreeCADGui as Gui
-    COLORS = dict(front_shell=(0.2, 0.2, 0.22), grid=(0.85, 0.85, 0.85), diffuser=(0.97, 0.97, 1.0),
+    COLORS = dict(front_shell=(0.2, 0.2, 0.22), grid=(0.85, 0.85, 0.85),
                   back_shell=(0.3, 0.42, 0.6), pod_lid=(0.3, 0.5, 0.7), matrix=(0.1, 0.35, 0.1), protoboard=(0.75, 0.6, 0.3),
                   esp32_envelope=(0.2, 0.2, 0.6))
     for o in doc.Objects:
         vo = o.ViewObject
         vo.Visibility = True
         vo.ShapeColor = COLORS[o.Name]
-        if o.Name in dm or o.Name == "diffuser":
+        if o.Name in dm:
             vo.Transparency = 60
     Gui.activeDocument().activeView().viewIsometric()
     Gui.SendMsgToActiveView("ViewFit")
@@ -244,16 +234,10 @@ for name, shp in parts.items():
     report.append(f"{name:<12} valid={shp.isValid()} solids={len(shp.Solids)} "
                   f"vol={shp.Volume/1000:.1f}cm3 (~{shp.Volume/1000*1.27:.0f} g PETG) "
                   f"bbox={bb.XLength:.1f}x{bb.YLength:.1f}x{bb.ZLength:.1f}")
-for t in p.diff_variants:   # A/B diffuser variants (STL only)
-    v = diffuser(t)
-    m = Mesh.Mesh(); m.addFacets(v.tessellate(0.05))
-    m.write(os.path.join(OUT, f"diffuser_{t:.1f}.stl"))
-    report.append(f"diffuser_{t:.1f} valid={v.isValid()} solids={len(v.Solids)} "
-                  f"vol={v.Volume/1000:.1f}cm3 window {t} mm, ribs to {p.diff_t} mm")
 
 # interference checks (volume of overlap, should be ~0)
 allp = dict(parts, **dm)
-pairs = [("front_shell", "grid"), ("front_shell", "diffuser"), ("grid", "diffuser"),
+pairs = [("front_shell", "grid"),
          ("front_shell", "back_shell"), ("grid", "matrix"), ("back_shell", "matrix"),
          ("front_shell", "matrix"), ("back_shell", "protoboard"), ("back_shell", "esp32_envelope"),
          ("pod_lid", "back_shell"), ("pod_lid", "protoboard"), ("pod_lid", "esp32_envelope")]
@@ -265,7 +249,7 @@ for name, shp in parts.items():
     bb = shp.BoundBox
     fits = max(bb.XLength, bb.YLength) <= bed and min(bb.XLength, bb.YLength, bb.ZLength) <= bed
     report.append(f"bed fit {name:<12} {'OK' if fits else 'TOO BIG'}")
-report.append(f"stack: grid z {z_grid0}..{z_diff0}, diffuser ..{z_lip0}, front face {z_front}, "
+report.append(f"stack: grid z {z_grid0}..{z_front} (step at lip {z_lip0}), front face {z_front}, "
               f"pod back {z_pod_back}; overall depth {z_front - z_pod_back:.1f} mm")
 txt = "\n".join(report)
 print(txt)
