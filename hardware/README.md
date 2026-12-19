@@ -115,3 +115,19 @@ Overall depth 43 mm. The electronics pod sits flush with the bottom edge, so it 
 
 - Firmware caps the LEDs at about 2A (`MAX_LED_MILLIAMPS` in `include/config.h`), sized for a 5V/3A USB power bank. Raise it for a bigger supply, staying under the jack's 5A.
 - Feed matrix power from J5, not through J4 or the ESP32.
+
+## Wearable matrix case (chest-worn)
+
+`freecad/wearable.py` → `freecad/out_wearable/`. Electronics move to a separate belt pack (not designed yet); only wires leave this case. Reuses the printed `front_shell` from `case.py`. Not printed yet.
+
+| Part | Material | Notes |
+|---|---|---|
+| corner_test | TPU 95A | Print first: check bumper fit and screw on the frame |
+| back_tpu | TPU 95A | Chest face down, no supports |
+| grid_short | PETG | Replaces `grid`; no supports |
+
+**Stack:** front frame → 0.08 mm film → grid_short → matrix → back_tpu. Ribs stand 0.2 mm proud to press the stack against the frame's lip. Trim film to ~160 mm square (outline of the grid).
+
+**Assembly:** frame face down; film, grid, matrix in. Thread the wires through the bottom slot and cable-tie them to the back, then fit the connector (it won't pass through the slot). 8× M3x8 with 7 mm washers.
+
+**Wire exit:** bottom edge, 45 mm to the viewer's right (wearer's left). Set `EXIT_X` and `BAY` for the other side.
