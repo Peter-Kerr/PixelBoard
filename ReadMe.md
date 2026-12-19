@@ -42,6 +42,12 @@ A versatile ESP32-based 16x16 LED matrix display project featuring multiple inte
      - `http://pixelboard.local` (if your device supports mDNS)
      - The IP address shown in the ESP32's serial output
 
+3. **Away From Home (fallback network)**
+   - If the saved WiFi can't be reached, the board hosts its own network about 10 seconds after power-up: `PixelBoard`, password `pixelboard`
+   - Join it and open `http://192.168.4.1` for the normal control page
+   - Saved WiFi details are kept; power cycle to retry them
+   - Network name, password and the LED current limit (`MAX_LED_MILLIAMPS`) are set in `include/config.h`
+
 ## Available Patterns
 
 ### Classic Patterns

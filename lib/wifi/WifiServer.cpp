@@ -7,6 +7,7 @@
 //       Adjust or split into .h/.cpp as your project requires.
 //
 
+#include "config.h"
 #include "WifiServer.h"        // Your header if needed
 #include <WiFi.h>
 #include <Preferences.h>       // For storing Wi-Fi credentials in NVS
@@ -56,6 +57,7 @@ extern const size_t PATTERN_COUNT;
 static String g_wifi_ssid;
 static String g_wifi_password;
 static bool g_hasCredentials = false;
+static bool g_fallbackAP = false;  // hosting our own network because saved WiFi is unreachable
 
 // Forward declarations
 static void loadCredentials();
@@ -64,6 +66,7 @@ static void loadSettings();
 static void saveBrightness(int brightness);
 static void saveSpeed(int speed);
 static void startAccessPoint();
+static void startFallbackAP();
 static void connectToWiFi();
 static void setupMDNS();
 static void setupHomePage();
@@ -217,6 +220,23 @@ static void startAccessPoint() {
 }
 
 // -------------------------------------------------------------------
+// Saved Wi-Fi unreachable: host our own network and serve the normal
+// control pages. Credentials are kept; a power cycle retries them.
+// -------------------------------------------------------------------
+static void startFallbackAP() {
+  WiFi.disconnect(true);
+  delay(100);
+  WiFi.mode(WIFI_AP);
+  g_fallbackAP = WiFi.softAP(FALLBACK_AP_SSID, FALLBACK_AP_PASS);
+  if (!g_fallbackAP) {
+    Serial.println("[WiFi] Fallback AP failed to start. Rebooting...");
+    ESP.restart();
+  }
+  Serial.printf("[WiFi] Fallback AP \"%s\" at http://", FALLBACK_AP_SSID);
+  Serial.println(WiFi.softAPIP());
+}
+
+// -------------------------------------------------------------------
 // Connect to Wi-Fi in STA mode if credentials exist
 // -------------------------------------------------------------------
 static void connectToWiFi() {
@@ -254,8 +274,8 @@ static void connectToWiFi() {
     Serial.print("[WiFi] IP Address: ");
     Serial.println(WiFi.localIP());
   } else {
-    Serial.println("[WiFi] Failed to connect after max attempts. Rebooting...");
-    ESP.restart();
+    Serial.println("[WiFi] Failed to connect after max attempts. Starting fallback AP...");
+    startFallbackAP();
   }
 }
 
@@ -953,8 +973,8 @@ void wifiServerSetup() {
   connectToWiFi();
 
   // If we ended up in AP mode, we're serving `onboardServer`.
-  // If we have a successful STA connection, serve normal pages:
-  if (WiFi.status() == WL_CONNECTED) {
+  // With a STA connection or the fallback AP, serve normal pages:
+  if (WiFi.status() == WL_CONNECTED || g_fallbackAP) {
     setupMDNS();
     setupHomePage();
     setupPatternHandler();

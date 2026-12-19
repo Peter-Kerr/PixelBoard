@@ -95,6 +95,7 @@ void setup() {
   // Configure the LED strip
   FastLED.addLeds<LED_TYPE, DATA_PIN, COLOR_ORDER>(leds, NUM_LEDS)
          .setCorrection(TypicalLEDStrip);
+  FastLED.setMaxPowerInVoltsAndMilliamps(5, MAX_LED_MILLIAMPS);
 
   // Start with display off
   FastLED.setBrightness(0);

@@ -113,5 +113,5 @@ Overall depth 43 mm. The electronics pod sits flush with the bottom edge, so it 
 
 ## Power notes
 
-- A full-white 16×16 panel can draw ~15 A; the 5.5×2.1 jack is rated ~5 A. Until the firmware gets a power cap (`FastLED.setMaxPowerInVoltsAndMilliamps(5, 4000)`), keep brightness low.
+- Firmware caps the LEDs at about 2A (`MAX_LED_MILLIAMPS` in `include/config.h`), sized for a 5V/3A USB power bank. Raise it for a bigger supply, staying under the jack's 5A.
 - Feed matrix power from J5, not through J4 or the ESP32.
