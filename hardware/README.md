@@ -124,6 +124,7 @@ Overall depth 43 mm. The electronics pod sits flush with the bottom edge, so it 
 |---|---|---|
 | corner_test | TPU 95A | Print first: check bumper fit and screw on the frame |
 | back_tpu | TPU 95A | Chest face down, no supports |
+| back_petg | PETG | Temporary back for testing: flush ribs, 4 mm rim instead of full bumper. Chest face down, no supports |
 | grid_short | PETG | Replaces `grid`; no supports |
 
 **Stack:** front frame → 0.08 mm film → grid_short → matrix → back_tpu. Ribs stand 0.2 mm proud to press the stack against the frame's lip. Trim film to ~160 mm square (outline of the grid).

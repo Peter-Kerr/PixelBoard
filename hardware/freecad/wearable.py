@@ -4,6 +4,7 @@ Run:  "C:/Program Files/FreeCAD 1.1/bin/freecad.exe" hardware/freecad/wearable.p
 Reuses the printed front frame (out/front_shell.step from case.py). New parts, in out_wearable/:
   back_tpu     TPU 95A back + bumper. Flat chest face on the bed, no supports.
   grid_short   PETG grid; clamps the diffuser film against the back of the frame's lip.
+  back_petg    temporary rigid PETG back for testing: flush ribs, low locating rim.
   corner_test  one corner of back_tpu, to prove fit on the frame before the full print.
 
 Coordinates as case.py (mm): Y up, Z toward the viewer, z = 0 is the back of the matrix / frame.
@@ -39,6 +40,7 @@ RIB_H = 5.0                         # wire space + air gap between plate and mat
 RIB_T = 1.6
 PRELOAD = 0.2                       # ribs stand proud by this much to press matrix > grid > film > lip
 BUMP_CLR, BUMP_T, BUMP_PROUD = 0.3, 3.0, 1.0
+PETG_RIM = 4.0                      # back_petg: rim height above the frame's back face
 BOSS_D = 11.0
 SCREW, HEAD_D, HEAD_T = 3.4, 7.6, 4.0   # M3x8 + 7 mm washer, recessed below the chest face
 BAY = (-25.0, -75.0, 60.0, -30.0)   # x0,y0,x1,y1: posts instead of ribs so wires can run
@@ -75,24 +77,24 @@ def grid_short():
     return fuse(shapes)
 
 
-def back_tpu():
+def make_back(preload, rim_top):
     inner = OUTER + 2 * BUMP_CLR
     outer = inner + 2 * BUMP_T
-    body = sq(outer, Z_OUT, Z_FRONT + BUMP_PROUD)
+    body = sq(outer, Z_OUT, rim_top)
     body = body.makeFillet(5.0, [e for e in body.Edges if abs(e.tangentAt(e.FirstParameter).z) > 0.99])
     body = body.makeChamfer(1.2, [e for e in body.Edges if abs(e.BoundBox.ZMin - Z_OUT) < 1e-6
                                   and abs(e.BoundBox.ZMax - Z_OUT) < 1e-6])
-    body = body.cut(sq(inner, 0, Z_FRONT + BUMP_PROUD + 1))          # frame sits here, on z = 0
+    body = body.cut(sq(inner, 0, rim_top + 1))          # frame sits here, on z = 0
     ring_in = POCKET + 2 * WALL_IN
     body = body.cut(sq(OUTER - 2 * WALL_OUT, Z_IN, 0).cut(sq(ring_in, Z_IN, 0)))
     body = body.cut(sq(POCKET, Z_IN, 0))
     # ribs under every second grid wall; posts in the wire bay
     ribs, h = [], POCKET / 2
     for c in range(-60, 61, 20):
-        ribs += [box(c - RIB_T / 2, -h, Z_IN, c + RIB_T / 2, h, PRELOAD),
-                 box(-h, c - RIB_T / 2, Z_IN, h, c + RIB_T / 2, PRELOAD)]
-    bay = box(BAY[0], BAY[1], Z_IN, BAY[2], BAY[3], PRELOAD)
-    lane = box(EXIT_X - 9, -h, Z_IN, EXIT_X + 9, BAY[1] + 1, PRELOAD)
+        ribs += [box(c - RIB_T / 2, -h, Z_IN, c + RIB_T / 2, h, preload),
+                 box(-h, c - RIB_T / 2, Z_IN, h, c + RIB_T / 2, preload)]
+    bay = box(BAY[0], BAY[1], Z_IN, BAY[2], BAY[3], preload)
+    lane = box(EXIT_X - 9, -h, Z_IN, EXIT_X + 9, BAY[1] + 1, preload)
     ribs = fuse(ribs).cut(bay).cut(lane)
     posts = []
     for x in range(-20, 60, 10):
@@ -100,7 +102,7 @@ def back_tpu():
             in_pads = abs(x - PADS[0]) < PADS[2] / 2 + 2 and abs(y - PADS[1]) < PADS[3] / 2 + 2
             in_lane = abs(x - EXIT_X) < 9 and y < -55
             if not (in_pads or in_lane):
-                posts.append(cyl(x, y, 4.0, Z_IN, PRELOAD))
+                posts.append(cyl(x, y, 4.0, Z_IN, preload))
     bosses = [cyl(x, y, BOSS_D, Z_IN, 0) for x, y in BOSS]
     keep = sq(inner, Z_IN - 1, 1)
     solid = fuse([body, ribs.copy()] + posts + [b.common(keep) for b in bosses])
@@ -116,11 +118,12 @@ def back_tpu():
 
 
 frame = Part.read(os.path.join(HERE, "out", "front_shell.step"))
-back, grid = back_tpu(), grid_short()
+back, grid = make_back(PRELOAD, Z_FRONT + BUMP_PROUD), grid_short()
+back_petg = make_back(0.0, PETG_RIM)
 corner = back.common(box(48, 48, -50, 120, 120, 50)).removeSplitter()
 matrix = sq(MAT, 0, PCB)
 film = sq(160.2, Z_LIP - FILM, Z_LIP)
-printed = dict(back_tpu=back, grid_short=grid, corner_test=corner)
+printed = dict(back_tpu=back, back_petg=back_petg, grid_short=grid, corner_test=corner)
 
 report = []
 for name, s in printed.items():
@@ -130,7 +133,7 @@ for name, s in printed.items():
     s.exportStep(os.path.join(OUT, name + ".step"))
     bb = s.BoundBox
     report.append(f"{name:<12} valid={s.isValid()} solids={len(s.Solids)} mesh_solid={m.isSolid()} "
-                  f"~{s.Volume / 1000 * (1.28 if name == 'grid_short' else 1.22):.0f} g solid "
+                  f"~{s.Volume / 1000 * (1.22 if name in ('back_tpu', 'corner_test') else 1.28):.0f} g solid "
                   f"bbox={bb.XLength:.1f}x{bb.YLength:.1f}x{bb.ZLength:.1f}")
 
 
@@ -140,6 +143,8 @@ def overlap(a, b, A, B, allow=0.01):
 
 
 overlap("back", "frame", back, frame)
+overlap("back_petg", "frame", back_petg, frame)
+overlap("back_petg", "matrix", back_petg, matrix)
 overlap("grid", "frame", grid, frame)
 overlap("grid", "matrix", grid, matrix)
 overlap("film", "grid", film, grid)
@@ -149,7 +154,7 @@ v = back.common(matrix).Volume
 report.append(f"preload back x matrix: {v:.1f} mm3, intended {pre:.1f} {'OK' if abs(v - pre) < 0.01 else 'CLASH'}")
 for x, y in BOSS:   # each screw path must be clear through the back, and land on a frame hole
     pin = cyl(x, y, 3.0, Z_OUT - 1, 5)
-    if pin.common(back).Volume > 0.01 or pin.common(frame).Volume > 0.01:
+    if pin.common(back).Volume > 0.01 or pin.common(back_petg).Volume > 0.01 or pin.common(frame).Volume > 0.01:
         report.append(f"screw at {x:.1f},{y:.1f} BLOCKED")
 report.append(f"screw clamp thickness {RIB_H + PLATE - HEAD_T:.1f} mm; "
               f"overall {back.BoundBox.XLength:.1f} sq x {back.BoundBox.ZLength:.1f} deep")
@@ -157,7 +162,7 @@ txt = "\n".join(report)
 open(os.path.join(OUT, "report.txt"), "w").write(txt + "\n")
 
 doc = App.newDocument("pixelboard_wearable")
-scene = dict(back_tpu=(back, (0.9, 0.45, 0.2)), grid_short=(grid, (0.85, 0.85, 0.85)),
+scene = dict(back_tpu=(back, (0.9, 0.45, 0.2)), back_petg=(back_petg, (0.35, 0.45, 0.6)), grid_short=(grid, (0.85, 0.85, 0.85)),
              front_frame=(frame, (0.25, 0.25, 0.28)), matrix=(matrix, (0.1, 0.4, 0.15)),
              film=(film, (0.8, 0.9, 1.0)))
 for n, (s, _) in scene.items():
@@ -182,10 +187,11 @@ if App.GuiUp:
 
     shot("preview_inside.png", ["back_tpu"], (0, 0, 0))
     shot("preview_chest.png", ["back_tpu"], (V(0, 1, 0), 155))
-    shot("preview_exploded.png", list(scene), (V(1, 0.6, 0.2), 60),
+    shot("preview_petg.png", ["back_petg"], (V(1, 0.6, 0.2), 50))
+    shot("preview_exploded.png", [n for n in scene if n != "back_petg"], (V(1, 0.6, 0.2), 60),
          dict(matrix=30, grid_short=55, film=80, front_frame=100))
     for o in doc.Objects:
-        o.ViewObject.Visibility = True
+        o.ViewObject.Visibility = o.Name != "back_petg"   # same place as back_tpu; toggle in the tree
         o.Placement.Base = V(0, 0, 0)
     view.viewIsometric()
     view.fitAll()

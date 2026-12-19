@@ -1,7 +1,10 @@
 back_tpu     valid=True solids=1 mesh_solid=True ~217 g solid bbox=186.6x186.6x21.9
+back_petg    valid=True solids=1 mesh_solid=True ~199 g solid bbox=186.6x186.6x12.0
 grid_short   valid=True solids=1 mesh_solid=True ~84 g solid bbox=160.4x160.4x10.7
 corner_test  valid=True solids=1 mesh_solid=True ~16 g solid bbox=45.3x45.3x21.9
 overlap back x frame: 0.000 mm3 OK
+overlap back_petg x frame: 0.000 mm3 OK
+overlap back_petg x matrix: 0.000 mm3 OK
 overlap grid x frame: 0.000 mm3 OK
 overlap grid x matrix: 0.000 mm3 OK
 overlap film x grid: 0.000 mm3 OK
