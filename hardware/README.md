@@ -132,3 +132,7 @@ Overall depth 43 mm. The electronics pod sits flush with the bottom edge, so it 
 **Assembly:** frame face down; film, grid, matrix in. Thread the wires through the bottom slot and cable-tie them to the back, then fit the connector (it won't pass through the slot). 8× M3x8 with 7 mm washers.
 
 **Wire exit:** bottom edge, 45 mm to the viewer's right (wearer's left). Set `EXIT_X` and `BAY` for the other side.
+
+**Wiring:** `freecad/wiring_view.py` renders `wiring_exploded.png` and `wiring_route.png` (pad positions and connector size are placeholders).
+
+![Wearable case, exploded with wiring](freecad/out_wearable/wiring_exploded.png)
