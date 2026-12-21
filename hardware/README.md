@@ -101,7 +101,7 @@ Overall depth 43 mm. The electronics pod sits flush with the bottom edge, so it 
 
 **Stack:** diffuser film (bought, laid on the front) → front shell → grid (16×16 cells, 10 mm pitch) → flexible matrix → back shell plate. The matrix is clamped between grid and plate. Pigtail goes through a 30×14 slot into the pod.
 
-**Hardware:** 8× M3 heat-set inserts (4.0 mm hole, 6 mm deep) in the front shell, 8× M3×8 pan-head screws from the back. Pod lid: 4× M3 heat-set inserts in the pod corner posts + 4× M3×6 screws. Protoboard mounts on 4 standoffs (M2.5 self-tapping, 83×63 hole spacing: **check your board**).
+**Hardware:** 8× M3 heat-set inserts (4.5 mm hole, 8.5 mm boss, 6 mm deep; the first printed front shell had 4.0 mm, too tight) in the front shell, 8× M3×8 pan-head screws from the back. Pod lid: 4× M3 heat-set inserts in the pod corner posts + 4× M3×6 screws. Protoboard mounts on 4 standoffs (M2.5 self-tapping, 83×63 hole spacing: **check your board**).
 
 **Panel cutouts in the pod:** DC jack Ø8.2 (right wall), KCD1 rocker 19.2×12.9 (left wall), USB slot 14×9 (bottom; set `usb_x` to match where the ESP32 USB lands), 6 vent slots (lid).
 

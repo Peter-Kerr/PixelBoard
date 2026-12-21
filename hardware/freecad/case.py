@@ -39,11 +39,11 @@ P = dict(
     grid_top_clr=0.3,   # per-side gap between grid top section and window opening
     grid_notch_h=0.0,   # >0 cuts notches under walls to clear SMD caps
     # fasteners: M3 heat-set inserts in front shell, M3x8 screws from back
-    insert_d=4.0, insert_depth=6.0, boss_d=8.0, screw_clear=3.4,
+    insert_d=4.5, insert_depth=6.0, boss_d=8.5, screw_clear=3.4,  # 4.5 hole proven by gauge (workshop heat-insert-m3)
     # back shell
     plate_t=2.4,
     pod_w=110.0, pod_h=94.0, pod_d=28.0, pod_wall=2.4,  # pod flush with bottom edge; open back
-    lid_t=2.4, lid_post_d=8.0,          # screw-on pod lid; M3 inserts in 4 corner posts
+    lid_t=2.4, lid_post_d=8.5,          # screw-on pod lid; M3 inserts in 4 corner posts
     wire_slot=(30.0, 14.0), wire_slot_y=-45.0,          # matrix pigtail pass-through
     # protoboard 70x90 (landscape), mount holes (verify on your board)
     pb_w=90.0, pb_h=70.0, pb_t=1.6, pb_hole_dx=83.0, pb_hole_dy=63.0,
