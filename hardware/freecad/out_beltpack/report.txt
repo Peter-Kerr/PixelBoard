@@ -1,0 +1,25 @@
+tray: valid=True solids=1 mesh_solid=True ~257 g solid bbox=234.6x131.8x48.5 bed=OK
+lid: valid=True solids=1 mesh_solid=True ~63 g solid bbox=211.5x131.8x5.4 bed=OK
+overlap tray x lid: 0.00 OK
+overlap tray x bank: 0.00 OK
+overlap lid x bank: 0.00 OK
+overlap tray x board: 0.00 OK
+overlap lid x board: 0.00 OK
+overlap tray x components: 0.00 OK
+overlap lid x components: 0.00 OK
+overlap tray x usb_plug: 0.00 OK
+overlap lid x usb_plug: 0.00 OK
+overlap tray x jack: 0.00 OK
+overlap lid x jack: 0.00 OK
+overlap tray x barrel_plug: 0.00 OK
+overlap lid x barrel_plug: 0.00 OK
+overlap tray x cable_coil: 0.00 OK
+overlap lid x cable_coil: 0.00 OK
+overlap tray x rocker: 0.00 OK
+overlap lid x rocker: 0.00 OK
+overlap tray x matrix_cable: 0.00 OK
+overlap lid x matrix_cable: 0.00 OK
+insertion path bank: 0.00 OK
+insertion path usb_plug: 0.00 OK
+insertion path board: 0.00 OK
+assembled 234.6 x 131.8 x 50.9 (box without wings 196.6 wide)

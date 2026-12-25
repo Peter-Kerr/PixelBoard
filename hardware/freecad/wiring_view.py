@@ -5,18 +5,17 @@ Run wearable.py first, then:
 Writes out_wearable/wiring_exploded.png and wiring_route.png. Connector is a GX12-size placeholder.
 """
 import os
-import re
 import sys
 import traceback
 import FreeCAD as App
-import FreeCADGui as Gui
 import Part
 
 V = App.Vector
 HERE = os.path.dirname(os.path.abspath(sys.argv[-1]))
 OUT = os.path.join(HERE, "out_wearable")
+sys.path.insert(0, HERE)
+from fcview import render  # noqa: E402
 WIRE_D, WZ = 2.2, -3.8
-W, H = 1600, 1200
 # name: (colour, start on matrix, route in plan view to the exit). Pad positions are assumed.
 WIRES = {
     "v5": ((0.85, 0.1, 0.1), [(12, -43.8), (46.2, -43.8), (46.2, -56), (48.6, -62), (48.6, -98)]),
@@ -61,55 +60,6 @@ def step(folder, name):
     return Part.read(os.path.join(HERE, folder, name + ".step"))
 
 
-def render(fname, scene, n, up, labels, title):
-    doc = App.newDocument("wiring")
-    for name, (shp, col, dz) in scene.items():
-        o = doc.addObject("Part::Feature", name)
-        o.Shape = shp
-        o.Placement.Base = V(0, 0, dz)
-        o.ViewObject.ShapeColor = col
-        o.ViewObject.LineWidth = 1
-    doc.recompute()
-    view = Gui.activeDocument().activeView()
-    view.setAnimationEnabled(False)
-    view.setCameraType("Orthographic")
-    n = V(*n).normalize()
-    rot = App.Rotation(V(*up).cross(n), V(), n, "ZXY")
-    view.setCameraOrientation(rot)
-    Gui.updateGui()
-    view.fitAll()
-    cam = view.getCamera()   # Open Inventor text
-    h = float(re.search(r"\bheight\s+(\S+)", cam).group(1)) * 1.12
-    view.setCamera(re.sub(r"\bheight\s+\S+", f"height {h}", cam))
-    c = V(*map(float, re.search(r"\bposition\s+(\S+)\s+(\S+)\s+(\S+)", cam).groups()))
-    raw = os.path.join(OUT, fname)
-    view.saveImage(raw, W, H, "White")
-
-    def px(p):
-        q = rot.inverted().multVec(V(*p) - c)
-        return W / 2 + q.x / h * H, H / 2 - q.y / h * H
-
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-    img = plt.imread(raw)
-    fig = plt.figure(figsize=(W / 100, H / 100), dpi=100)
-    ax = fig.add_axes([0, 0, 1, 1])
-    ax.imshow(img, extent=(0, W, H, 0))
-    ax.set_xlim(0, W)
-    ax.set_ylim(H, 0)
-    ax.axis("off")
-    ax.text(W / 2, 35, title, ha="center", va="center", fontsize=20, weight="bold")
-    for text, p, side, ty in labels:
-        x = 25 if side == "l" else W - 25
-        ax.annotate(text, xy=px(p), xytext=(x, ty), ha="left" if side == "l" else "right", va="center",
-                    fontsize=14, arrowprops=dict(arrowstyle="-|>", color="#c03000", lw=1.3),
-                    bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="#888"))
-    fig.savefig(raw)
-    plt.close(fig)
-    App.closeDocument(doc.Name)
-
-
 def main():
     back, grid, frame = step("out_wearable", "back_petg"), step("out_wearable", "grid_short"), step("out", "front_shell")
     matrix, film = box(-80, -80, 0, 80, 80, 0.5), box(-80, -80, 11.22, 80, 80, 11.3)
@@ -121,7 +71,7 @@ def main():
     scene = dict(back=(back, blue, 0), matrix=(matrix, green, zm), grid=(grid, (0.85, 0.85, 0.85), zg),
                  film=(film, (0.75, 0.88, 1.0), zf), frame=(frame, (0.25, 0.25, 0.28), zs))
     scene.update({k: (s, c, 0) for k, (s, c) in wiring(zm).items()})
-    render("wiring_exploded.png", scene, (-0.45, -0.8, 0.5), (0, 0, 1), [
+    render(os.path.join(OUT, "wiring_exploded.png"), scene, (-0.45, -0.8, 0.5), (0, 0, 1), [
         ("Front frame (printed)", (-90, 20, zs + 6), "l", 200),
         ("Diffuser film, 0.08 mm", (-80, -60, zf + 11), "l", 340),
         ("Short grid", (-80, -50, zg + 5), "l", 480),
@@ -134,7 +84,7 @@ def main():
     ], "Matrix case: exploded, with wiring")
     scene = dict(back=(back, blue, 0))
     scene.update({k: (s, c, 0) for k, (s, c) in wiring(0).items()})
-    render("wiring_route.png", scene, (0, 0, 1), (0, 1, 0), [
+    render(os.path.join(OUT, "wiring_route.png"), scene, (0, 0, 1), (0, 1, 0), [
         ("+5V (red)", (30, -43.8, 0), "r", 480),
         ("GND (black)", (36, -46.2, 0), "r", 560),
         ("DATA (green)", (25, -53.8, 0), "l", 560),

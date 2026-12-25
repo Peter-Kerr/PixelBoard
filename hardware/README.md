@@ -118,7 +118,7 @@ Overall depth 43 mm. The electronics pod sits flush with the bottom edge, so it 
 
 ## Wearable matrix case (chest-worn)
 
-`freecad/wearable.py` → `freecad/out_wearable/`. Electronics move to a separate belt pack (not designed yet); only wires leave this case. Reuses the printed `front_shell` from `case.py`. Not printed yet.
+`freecad/wearable.py` → `freecad/out_wearable/`. Electronics move to the belt pack (below); only wires leave this case. Reuses the printed `front_shell` from `case.py`. Not printed yet.
 
 | Part | Material | Notes |
 |---|---|---|
@@ -136,3 +136,20 @@ Overall depth 43 mm. The electronics pod sits flush with the bottom edge, so it 
 **Wiring:** `freecad/wiring_view.py` renders `wiring_exploded.png` and `wiring_route.png` (pad positions and connector size are placeholders).
 
 ![Wearable case, exploded with wiring](freecad/out_wearable/wiring_exploded.png)
+
+## Belt pack (Anker Prime 20K A110B + ESP32 board)
+
+`freecad/beltpack.py` → `freecad/out_beltpack/`. Not printed yet. **Measure the bank first**: overall size is Anker's, but which side is 50/44 mm and the button position are judged from photos (parameters at the top of the script).
+
+![Belt pack layout](freecad/out_beltpack/layout.png)
+
+| Part | Size (mm) | Print orientation (PETG-HF, no supports) |
+|---|---|---|
+| tray | 235×132×48.5 | Back (body side) down |
+| lid | 212×132×5.4 | Outside face down |
+
+**Assembly:** 6× M3 inserts in the tray's posts, lid on with 6× M3x6 or M3x8. Board on the 4 standoffs (M2.5 self-tapping, 83×63). Panel jack in the inner wall, rocker in the right wall. Fit the USB-C plug to the bank *before* lowering it in. Matrix cable: feed through the left hole, cable tie tight around it inside as a stop, then J5/J4.
+
+**Wiring:** bank USB-C → 5V-only trigger cable (3A) → panel jack → rocker → +5V rail. Never use a 9/12/20V trigger cable.
+
+**Belt:** up to 40 mm wide, threaded through both wing slots and behind the pack. No USB opening for the ESP32: take the lid off to flash.
